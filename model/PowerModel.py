@@ -7,11 +7,11 @@ class PowerEncoder(nn.Module):
     def __init__(self, num_features, hidden_size, num_layers=2, dropout=0.1):
         super(PowerEncoder,self).__init__()
         self.input_proj = nn.Linear(num_features, hidden_size)
-        self.lstm= nn.LSTM(hidden_size, hidden_size, num_layers = 2, dropout = dropout ,batch_first=True)
-        self.droput = nn.Dropout(dropout)
+        self.lstm= nn.LSTM(hidden_size, hidden_size, num_layers = num_layers, dropout = dropout ,batch_first=True)
+        self.dropout = nn.Dropout(dropout)
         
     def forward(self,x):
-        output = self.input_proj(x)
+        output = self.dropout(self.input_proj(x))
         encoder_outputs, (h_n, c_n) = self.lstm(output)
         return encoder_outputs, (h_n, c_n)
 
@@ -33,34 +33,33 @@ class PowerAttention(nn.Module):
        
 
 class PowerDecoder(nn.Module):
-    def __init__(self, num_features, hidden_size, num_layers=2, dropout=0.1):
+    def __init__(self, output_size, future_size ,hidden_size, num_layers=2, dropout=0.1):
         super(PowerDecoder,self).__init__()
-        self.input_proj = nn.Linear(num_features, hidden_size)
-        self.num_features = num_features
-        self.lstm = nn.LSTM(2*hidden_size, hidden_size,dropout  = dropout, num_layers = num_layers, batch_first=True)
+        self.output_size = output_size
+        self.input_proj = nn.Linear(output_size + future_size, hidden_size)
+        self.lstm = nn.LSTM(2*hidden_size, hidden_size, dropout=dropout, num_layers=num_layers, batch_first=True)
         self.attention = PowerAttention(hidden_size)
         self.dropout = nn.Dropout(dropout)
-        self.out = nn.Linear(hidden_size, num_features)
+        self.out = nn.Linear(hidden_size, output_size)
      
-    def forward(self, encoder_outputs, encoder_hidden, horizon_steps,  start_value,target_tensor=None):
+    def forward(self, encoder_outputs, encoder_hidden, horizon_steps,start_value,future_feats, teacher_forcing_ratio=0.0, target_tensor=None):
         batch_size = encoder_outputs.size(0)
-        device = encoder_outputs.device
-        decoder_input = start_value.view(batch_size, 1, self.num_features)
+        prev_y = start_value.view(batch_size, 1, self.output_size)
         decoder_hidden = encoder_hidden
-        num_features = self.out.out_features
         decoder_outputs = []
         attentions = []
 
         for i in range(horizon_steps):
+            decoder_input = torch.cat([prev_y, future_feats[:, i:i + 1, :]], dim=-1)
             decoder_output, decoder_hidden, attn_weights = self.forward_step(decoder_input, decoder_hidden, encoder_outputs)
             decoder_outputs.append(decoder_output)
             attentions.append(attn_weights)
 
-            if target_tensor is not None:
-               decoder_input = target_tensor[:, i:i + 1].unsqueeze(-1)
+            if target_tensor is not None and torch.rand(1).item() < teacher_forcing_ratio:
+               prev_y = target_tensor[:, i:i + 1].unsqueeze(-1)
             else:
                 # Without teacher forcing: use its own predictions as the next input
-                decoder_input = decoder_output.detach()
+                prev_y = decoder_output 
 
         decoder_outputs = torch.cat(decoder_outputs, dim=1)
         attentions = torch.cat(attentions, dim=1)
