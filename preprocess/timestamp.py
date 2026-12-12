@@ -1,45 +1,44 @@
 import pandas as pd
 from sklearn.base import BaseEstimator, TransformerMixin
 
-
 class TimestampBuilder(BaseEstimator, TransformerMixin):
- def __init__(self,tz_local="America/New_York",date_col="Date",hour_col="Hr_End",target_col="RT_Demand",drop_cols=None):
-    self.tz_local = tz_local
-    self.date_col = date_col
-    self.hour_col = hour_col
-    self.target_col = target_col
-    self.drop_cols = drop_cols or []
+    def __init__(self,tz_local="America/New_York",date_col="Date",hour_col="Hr_End",target_col="RT_Demand",drop_cols=None,):
+        self.tz_local = tz_local
+        self.date_col = date_col
+        self.hour_col = hour_col
+        self.target_col = target_col
+        self.drop_cols = drop_cols or []
 
- def fit(self, X,y=None):
-    return self
+    def fit(self, X, y=None):
+        return self
 
- def transform(self, X):
-    """
-    Build UTC timestamp index, fixing '24:00' rollover and DST ambiguous hours.
-    Expects columns: 'Date' (YYYY-MM-DD), 'Hr_End' (e.g. '00','01',...,'24' or '02X' for repeat).
-    """
-    df = X.copy()
+    def transform(self, X):
+        """
+        Build UTC Hour-Ending timestamp index properly handling DST ambiguous fall-back hours.
+        """
+        df = X.copy()
 
-    # Identify original 24:00 rows 
-    mask_24 = df["Hr_End"].astype(str).eq("24")
-    df.loc[mask_24, "Hr_End"] = "00"
-    df.loc[mask_24, "Date"] = pd.to_datetime(df.loc[mask_24, "Date"]) + pd.Timedelta(days=1)
+        # Flag repeated DST fall-back hour ('X') [DST Repeated Times have a X suffix in this dataset] 
+        hr_str = df[self.hour_col].astype(str).str.strip()
+        dst_repeat = hr_str.str.contains("X", na=False)
+        hr_end_int = hr_str.str.replace("X", "", regex=False).str.split(":").str[0].astype(int)
 
-    # Mark repeated hour via 'X' (Day Light Saving)
-    df["dst_repeat"] = df["Hr_End"].astype(str).str.contains("X")
-    df["hour_clean"] = df["Hr_End"].astype(str).str.replace("X", "")
+        # Convert Hour-Ending to Hour-Beginning
+        ts_beg_naive = pd.to_datetime(df[self.date_col]) + pd.to_timedelta(hr_end_int - 1, unit="h")
 
-    # Build naive timestamp, then localize and convert to UTC
-    df["timestamp_naive"] = pd.to_datetime(df["Date"].astype(str) + " " + df["hour_clean"])
-    df["timestamp_local"] = df["timestamp_naive"].dt.tz_localize(
-        self.tz_local,
-        ambiguous=~df["dst_repeat"]  
-    )
-    df["timestamp_utc"] = df["timestamp_local"].dt.tz_convert("UTC")
+        # Localizing at Hour-Beginning, converting to UTC and then shifted 1h back to Hour-Ending
+        ts_beg_local = ts_beg_naive.dt.tz_localize(
+         self.tz_local,
+         ambiguous=~dst_repeat,
+         nonexistent=pd.Timedelta(hours=-1),
+         )
+        ts_end_utc = ts_beg_local.dt.tz_convert("UTC") + pd.Timedelta(hours=1)
 
-    # Final index
-    df["timestamp"] = pd.to_datetime(df["timestamp_utc"], utc=True)
-    df = df.set_index("timestamp").sort_index()
+        # Set sorted UTC index and drop columns from input arg
+        df.index = pd.DatetimeIndex(ts_end_utc, name="timestamp")
+        df = df.sort_index()
 
-    df.drop(columns=["timestamp_naive","timestamp_local","timestamp_utc","hour_clean","dst_repeat"], inplace =  True)
-    return df
+        if self.drop_cols:
+            df = df.drop(columns=[c for c in self.drop_cols])
+
+        return df
