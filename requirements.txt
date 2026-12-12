@@ -2,5 +2,5 @@ NumPy
 pandas 
 scikit-learn
 torch
-SHAP
+matplotlib
 openpyxl
