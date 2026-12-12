@@ -205,25 +205,6 @@ selected checkpoint is from epoch 8. These figures come from a single unseeded r
 
 ![Day-ahead forecasts, first week of the test set](images/forecast_dayahead.png)
 
-The plot joins seven separate 24-hour forecasts from the first week of the test set
-(October 2025). Each forecast uses only data available before its day starts, so it shows true
-day-ahead performance rather than one-hour-ahead tracking.
-
-The model captures the daily shape and the timing of the peaks, and predicts the evening peak
-(about 1,300-1,400 MW) and the overnight trough closely. Two errors repeat every day:
-
-- **Midday dip over-forecast.** Actual load falls to roughly 815-920 MW in the early afternoon,
-  while the model predicts roughly 1,000-1,060 MW, an error of about 100-230 MW.
-- **Morning peak under-forecast.** On most days actual load reaches roughly 1,200-1,240 MW while
-  the model predicts roughly 1,100-1,130 MW.
-
-The midday dip is most likely behind-the-meter (rooftop) solar. ISO-NE load excludes power that
-homes and businesses generate from their own panels, so on sunny days the load seen by the grid
-drops in the middle of the day, and Maine has substantial rooftop solar. The model has no
-information about sunshine or cloud cover for the forecast day, so it predicts an average midday
-level and misses the dip. Adding forecast-hour temperature and cloud cover or solar irradiance
-to the decoder, and measuring error by hour of day, are the natural next steps to confirm and
-reduce this error.
 
 ## Getting Started
 
@@ -261,22 +242,9 @@ artifacts/x_scaler.pkl               Fitted feature scaler
 artifacts/y_scaler.pkl               Fitted target scaler
 ```
 
-## Limitations
-
-- The decoder receives no temperature for the forecast hours; weather enters only through the
-  168-hour history.
-- The validation period is late summer while the test period is autumn and early winter, so the
-  checkpoint chosen on validation may not be the best one for the test season.
-- Results come from a single run without a fixed random seed.
-
 ## Future Work
 
-- Feed temperature for the forecast hours to the decoder, using archived weather forecasts where
-  available.
 - Compare Bahdanau attention with Luong attention across several seeds.
-- Add a learning-rate schedule and let the teacher-forcing decay finish before early stopping.
-- Compare against stronger baselines such as temperature regression and gradient boosting.
-- Add holiday features and probabilistic (quantile) forecasts.
 
 ## License
 
