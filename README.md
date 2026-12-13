@@ -192,14 +192,15 @@ Test set: 2025-10-01 to 2025-12-31, 2,190 forecast windows of 24 hours each (MAE
 
 | Model | MAE | RMSE | R2 |
 |---|---:|---:|---:|
-| **Seq2seq LSTM with attention** | **69.58** | **95.82** | **0.8283** |
+| **Seq2seq LSTM with attention** | **75.63** | **104.84** | **0.7944** |
 | Seasonal naive: average of lag 24 and lag 168 | 85.81 | 118.80 | 0.7361 |
 | Seasonal naive: same hour yesterday (lag 24) | 90.37 | 126.87 | 0.6990 |
 | Seasonal naive: same hour last week (lag 168) | 113.79 | 158.06 | 0.5328 |
 
-The model reduces MAE and RMSE by about 19% relative to the best seasonal-naive baseline, and
-explains about 83% of the variance in the test targets. Training stopped early at epoch 14; the
-selected checkpoint is from epoch 8. These figures come from a single unseeded run.
+The model reduces MAE and RMSE by about 12% relative to the best seasonal-naive baseline, and
+explains about 79% of the variance in the test targets. Training stopped early at epoch 15; the
+selected checkpoint is from epoch 9. These figures come from a single unseeded run, and results
+vary between runs: an earlier run of the same code reached MAE 69.58, RMSE 95.82, and R2 0.8283.
 
 ### Actual vs predicted
 
