@@ -201,29 +201,15 @@ The model reduces MAE and RMSE by about 19% relative to the best seasonal-naive 
 explains about 83% of the variance in the test targets. Training stopped early at epoch 14; the
 selected checkpoint is from epoch 8. These figures come from a single unseeded run.
 
-### Day-ahead forecasts
+### Actual vs predicted
 
-![Day-ahead forecasts, first week of the test set](images/forecast_dayahead.png)
+![Actual vs predicted, first 200 hours of the test set (1 hour ahead)](images/forecast_step1.png)
 
-The plot joins seven separate 24-hour forecasts from the first week of the test set
-(October 2025). Each forecast uses only data available before its day starts, so it shows true
-day-ahead performance rather than one-hour-ahead tracking.
-
-The model captures the daily shape and the timing of the peaks, and predicts the evening peak
-(about 1,300-1,400 MW) and the overnight trough closely. Two errors repeat every day:
-
-- **Midday dip over-forecast.** Actual load falls to roughly 815-920 MW in the early afternoon,
-  while the model predicts roughly 1,000-1,060 MW, an error of about 100-230 MW.
-- **Morning peak under-forecast.** On most days actual load reaches roughly 1,200-1,240 MW while
-  the model predicts roughly 1,100-1,130 MW.
-
-The midday dip is most likely behind-the-meter (rooftop) solar. ISO-NE load excludes power that
-homes and businesses generate from their own panels, so on sunny days the load seen by the grid
-drops in the middle of the day, and Maine has substantial rooftop solar. The model has no
-information about sunshine or cloud cover for the forecast day, so it predicts an average midday
-level and misses the dip. Adding forecast-hour temperature and cloud cover or solar irradiance
-to the decoder, and measuring error by hour of day, are the natural next steps to confirm and
-reduce this error.
+The plot shows the first forecast step (1 hour ahead) of each window over the first 200 hours of
+the test set (October 2025). The model tracks the daily cycle, peak timing, and peak magnitudes
+closely, with the prediction typically trailing the actual load by about one step. This is the
+easiest step of each forecast; the metrics in the table above are averaged over all 24 forecast
+hours.
 
 ## Getting Started
 
