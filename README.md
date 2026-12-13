@@ -248,22 +248,9 @@ artifacts/x_scaler.pkl               Fitted feature scaler
 artifacts/y_scaler.pkl               Fitted target scaler
 ```
 
-## Limitations
-
-- The decoder receives no temperature for the forecast hours; weather enters only through the
-  168-hour history.
-- The validation period is late summer while the test period is autumn and early winter, so the
-  checkpoint chosen on validation may not be the best one for the test season.
-- Results come from a single run without a fixed random seed.
-
 ## Future Work
 
-- Feed temperature for the forecast hours to the decoder, using archived weather forecasts where
-  available.
 - Compare Bahdanau attention with Luong attention across several seeds.
-- Add a learning-rate schedule and let the teacher-forcing decay finish before early stopping.
-- Compare against stronger baselines such as temperature regression and gradient boosting.
-- Add holiday features and probabilistic (quantile) forecasts.
 
 ## License
 
